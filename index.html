@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>For Nan 🌸</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background-color: #fff0f5;
+      background-image:
+        radial-gradient(circle at 20% 20%, #ffd6e7 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, #d6eeff 0%, transparent 40%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden;
+    }
+
+    .floaties { position:fixed; inset:0; pointer-events:none; z-index:0; }
+    .floaty {
+      position:absolute; bottom:-60px;
+      animation: floatUp linear infinite; opacity:0;
+    }
+    @keyframes floatUp {
+      0%   { transform:translateY(0) rotate(0deg);     opacity:0.8; }
+      100% { transform:translateY(-110vh) rotate(360deg); opacity:0; }
+    }
+
+    .card {
+      position:relative; z-index:2;
+      background:rgba(255,255,255,0.88);
+      backdrop-filter:blur(10px);
+      border:3px solid #ffb3cb;
+      border-radius:40px;
+      padding:30px 28px 28px;
+      text-align:center;
+      max-width:400px;
+      width:94%;
+      box-shadow:0 10px 40px rgba(255,150,180,0.25), 0 0 0 6px rgba(255,179,203,0.2);
+      animation: popIn 0.7s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+      opacity:0;
+    }
+    @keyframes popIn {
+      from { opacity:0; transform:scale(0.7) translateY(30px); }
+      to   { opacity:1; transform:scale(1)   translateY(0); }
+    }
+
+    .ribbon {
+      position:absolute; top:-14px; right:20px;
+      background:#ff85a2; color:white;
+      font-size:0.7rem; font-weight:800;
+      padding:4px 12px; border-radius:20px;
+      letter-spacing:1px;
+      box-shadow:0 3px 10px rgba(255,100,150,0.3);
+    }
+
+    .corner { position:absolute; font-size:1.2rem; }
+    .corner.tl { top:12px;    left:15px; }
+    .corner.tr { top:12px;    right:15px; }
+    .corner.bl { bottom:12px; left:15px; }
+    .corner.br { bottom:12px; right:15px; }
+
+    h2 {
+      font-size:1.1rem; font-weight:900; color:#e07090;
+      letter-spacing:2px; margin-bottom:4px;
+    }
+
+    .hint {
+      font-size:0.82rem; color:#d4a0b8; font-weight:700;
+      margin-bottom:14px;
+    }
+
+    .puzzle-wrapper {
+      display:inline-block;
+      border:3px solid #ffb3cb;
+      border-radius:16px;
+      overflow:hidden;
+      box-shadow:0 6px 20px rgba(255,150,180,0.25);
+      margin-bottom:14px;
+    }
+
+    .puzzle-grid {
+      display:grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-template-rows:    repeat(3, 90px);
+      gap:3px;
+      background:#ffb3cb;
+      padding:3px;
+    }
+
+    .tile {
+      width:90px; height:90px;
+      background:#fff0f8;
+      border-radius:10px;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:900;
+      color:#ff6b9d;
+      transition:transform 0.12s, box-shadow 0.12s;
+      user-select:none;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .tile:hover:not(.empty) {
+      transform:scale(0.95);
+      box-shadow:0 0 0 3px #ff85a2 inset;
+    }
+
+    .tile.empty {
+      background:#ffd6e7;
+      cursor:default;
+    }
+
+    .tile-label {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:2px;
+    }
+
+    .tile-emoji { font-size:1.8rem; line-height:1; }
+    .tile-num   { font-size:0.65rem; font-weight:900; color:#ffaac5; letter-spacing:1px; }
+
+    .moves-row {
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:18px;
+      margin-bottom:12px;
+    }
+
+    .moves-box {
+      background:#fff0f8;
+      border:2px solid #ffb3cb;
+      border-radius:20px;
+      padding:5px 16px;
+      font-size:0.85rem;
+      font-weight:800;
+      color:#e07090;
+    }
+
+    .btn {
+      padding:10px 24px;
+      background:linear-gradient(135deg,#ff85a2,#ffb3c6);
+      color:white; border:none;
+      border-radius:50px;
+      font-size:0.9rem; font-weight:800;
+      cursor:pointer;
+      font-family:'Nunito',sans-serif;
+      transition:transform 0.15s, box-shadow 0.15s;
+      box-shadow:0 5px 16px rgba(255,100,150,0.35);
+    }
+    .btn:hover  { transform:scale(1.07); }
+    .btn:active { transform:scale(0.96); }
+
+    /* =====================
+       WIN SCREEN
+    ===================== */
+    .win-screen {
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      gap:14px;
+    }
+
+    .win-screen.show {
+      display:flex;
+      animation: popIn 0.6s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+    }
+
+    .big-reveal {
+      font-size:2.6rem; font-weight:900;
+      background:linear-gradient(135deg,#ff6b9d,#ff9ec0,#ffb347);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+      letter-spacing:2px;
+      line-height:1.3;
+      text-align:center;
+      animation: revealPop 0.5s ease forwards;
+    }
+
+    @keyframes revealPop {
+      0%   { transform:scale(0.3) rotate(-10deg); opacity:0; }
+      60%  { transform:scale(1.2) rotate(3deg); }
+      100% { transform:scale(1) rotate(0deg); opacity:1; }
+    }
+
+    .win-reaction {
+      font-size:1rem;
+      font-weight:900;
+      color:#e07090;
+      background:#fff0f8;
+      border:2px dashed #ffb3cb;
+      border-radius:20px;
+      padding:10px 20px;
+      max-width:280px;
+      line-height:1.5;
+    }
+
+    .round-badge {
+      background:#ffecf3;
+      border:2px solid #ffb3cb;
+      border-radius:20px;
+      padding:4px 14px;
+      font-size:0.78rem;
+      font-weight:800;
+      color:#e07090;
+      letter-spacing:1px;
+    }
+
+    /* characters */
+    .win-chars {
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      align-items:flex-end;
+    }
+
+    .chii { display:flex; flex-direction:column; align-items:center; animation:chiiWiggle 2s ease-in-out infinite; }
+    @keyframes chiiWiggle {
+      0%,100% { transform:rotate(-5deg) translateY(0); }
+      50%     { transform:rotate(5deg) translateY(-6px); }
+    }
+    .chii-body {
+      width:48px; height:52px;
+      background:#fff8f8;
+      border-radius:50% 50% 48% 48%/55% 55% 45% 45%;
+      border:2.5px solid #e8b4c0;
+      position:relative;
+      box-shadow:0 4px 10px rgba(232,180,192,0.3);
+    }
+    .chii-body::before,.chii-body::after {
+      content:''; position:absolute;
+      width:15px; height:18px;
+      background:#fff8f8; border-radius:50%;
+      border:2.5px solid #e8b4c0; top:-11px;
+    }
+    .chii-body::before { left:5px;  transform:rotate(-15deg); }
+    .chii-body::after  { right:5px; transform:rotate(15deg); }
+    .chii-face {
+      position:absolute; top:50%; left:50%;
+      transform:translate(-50%,-44%);
+      width:100%; display:flex; flex-direction:column; align-items:center;
+    }
+    .chii-eyes   { display:flex; gap:8px; margin-bottom:3px; }
+    .chii-eye    { width:7px; height:4px; background:transparent; border-bottom:2.5px solid #3a3a3a; border-radius:0 0 8px 8px; }
+    .chii-cheeks { display:flex; gap:13px; position:absolute; top:6px; }
+    .chii-cheek  { width:9px; height:5px; background:#ffb3c6; border-radius:50%; opacity:0.7; }
+    .chii-mouth  { width:7px; height:4px; border-bottom:2px solid #e8b4c0; border-radius:0 0 6px 6px; margin-top:2px; }
+
+    .hachiware { animation:chiiWiggle2 2s ease-in-out infinite; }
+    @keyframes chiiWiggle2 {
+      0%,100% { transform:rotate(5deg) translateY(0); }
+      50%     { transform:rotate(-5deg) translateY(-8px); }
+    }
+    .hachiware .chii-body { background:#f5f5ff; border-color:#b0b8e8; }
+    .hachiware .chii-body::before,
+    .hachiware .chii-body::after { background:#f5f5ff; border-color:#b0b8e8; }
+    .hachiware-mark {
+      position:absolute; top:7px; left:50%;
+      transform:translateX(-50%);
+      width:2px; height:12px;
+      background:#9aa8e0; border-radius:2px;
+    }
+
+    .usagi { display:flex; flex-direction:column; align-items:center; animation:usagiHop 2.2s ease-in-out infinite; }
+    @keyframes usagiHop {
+      0%,100% { transform:translateY(0) rotate(3deg); }
+      40%     { transform:translateY(-10px) rotate(-3deg); }
+    }
+    .usagi-head {
+      width:46px; height:44px; background:#fff8fc;
+      border-radius:50%; border:2.5px solid #e8b0d0;
+      position:relative; z-index:2;
+    }
+    .usagi-ear-l,.usagi-ear-r {
+      position:absolute; width:12px; height:32px;
+      background:#fff8fc; border:2.5px solid #e8b0d0;
+      border-radius:50% 50% 40% 40%/60% 60% 40% 40%; top:-30px;
+    }
+    .usagi-ear-l { left:7px; transform:rotate(-10deg); }
+    .usagi-ear-r { right:7px; transform:rotate(10deg); }
+    .usagi-ear-l::after,.usagi-ear-r::after {
+      content:''; position:absolute;
+      width:5px; height:20px; background:#ffcce0;
+      border-radius:50%; top:5px; left:50%; transform:translateX(-50%);
+    }
+    .usagi-face {
+      position:absolute; top:50%; left:50%;
+      transform:translate(-50%,-44%);
+      width:100%; display:flex; flex-direction:column; align-items:center;
+    }
+    .usagi-eyes  { display:flex; gap:10px; margin-bottom:3px; }
+    .usagi-eye   { width:6px; height:6px; background:#3a3a3a; border-radius:50%; }
+    .usagi-cheeks { display:flex; gap:14px; position:absolute; top:6px; }
+    .usagi-cheek  { width:9px; height:5px; background:#ff9ec0; border-radius:50%; opacity:0.65; }
+    .usagi-mouth  { width:7px; height:4px; border-bottom:2px solid #e8b0d0; border-radius:0 0 6px 6px; margin-top:2px; }
+    .usagi-body {
+      width:40px; height:36px; background:#fff8fc;
+      border:2.5px solid #e8b0d0;
+      border-radius:40% 40% 50% 50%/45% 45% 55% 55%;
+      margin-top:-3px; z-index:1;
+    }
+    .usagi-bow {
+      position:absolute; top:-8px; left:50%;
+      transform:translateX(-50%);
+      display:flex; align-items:center; justify-content:center;
+      width:22px; height:10px; z-index:3;
+    }
+    .bow-l,.bow-r { width:9px; height:7px; background:#ff85a2; border-radius:50%; }
+    .bow-l { transform:rotate(-30deg) translateX(2px); }
+    .bow-r { transform:rotate(30deg) translateX(-2px); }
+    .bow-c { width:5px; height:5px; background:#ff5580; border-radius:50%; position:absolute; }
+
+    .heart-between {
+      font-size:1.4rem; margin-bottom:16px;
+      animation:heartbeat 1s ease-in-out infinite;
+    }
+    @keyframes heartbeat {
+      0%,100% { transform:scale(1); }
+      25%     { transform:scale(1.3); }
+    }
+
+    .sparkle {
+      position:fixed; pointer-events:none;
+      animation:sparkleAnim 0.9s ease forwards;
+      z-index:999; font-size:1.4rem;
+    }
+    @keyframes sparkleAnim {
+      0%   { transform:translate(0,0) scale(1.2); opacity:1; }
+      100% { transform:translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="floaties" id="floaties"></div>
+
+<div class="card" id="mainCard">
+  <div class="ribbon">💌 FOR NAN</div>
+  <span class="corner tl">🌸</span>
+  <span class="corner tr">🌸</span>
+  <span class="corner bl">⭐</span>
+  <span class="corner br">⭐</span>
+
+  <!-- PUZZLE SCREEN -->
+  <div id="puzzleScreen">
+    <h2>✨ FOR NAN ✨</h2>
+    <p class="hint">solve the puzzle to reveal a message! 🌸</p>
+
+    <div class="puzzle-wrapper">
+      <div class="puzzle-grid" id="puzzleGrid"></div>
+    </div>
+
+    <div class="moves-row">
+      <div class="moves-box">🌸 Moves: <span id="moveCount">0</span></div>
+      <button class="btn" onclick="shufflePuzzle()">🔀 Shuffle</button>
+    </div>
+
+    <p style="font-size:0.75rem;color:#d4a0b8;font-weight:700;">
+      tap a tile next to the empty space to move it!
+    </p>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div class="win-screen" id="winScreen">
+
+    <div class="win-chars">
+      <div class="chii">
+        <div class="chii-body">
+          <div class="chii-face">
+            <div class="chii-cheeks"><div class="chii-cheek"></div><div class="chii-cheek"></div></div>
+            <div class="chii-eyes"><div class="chii-eye"></div><div class="chii-eye"></div></div>
+            <div class="chii-mouth"></div>
+          </div>
+        </div>
+      </div>
+      <div class="heart-between">😂</div>
+      <div class="usagi">
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+          <div class="usagi-bow">
+            <div class="bow-l"></div><div class="bow-c"></div><div class="bow-r"></div>
+          </div>
+          <div class="usagi-head">
+            <div class="usagi-ear-l"></div>
+            <div class="usagi-ear-r"></div>
+            <div class="usagi-face">
+              <div class="usagi-cheeks"><div class="usagi-cheek"></div><div class="usagi-cheek"></div></div>
+              <div class="usagi-eyes"><div class="usagi-eye"></div><div class="usagi-eye"></div></div>
+              <div class="usagi-mouth"></div>
+            </div>
+          </div>
+          <div class="usagi-body"></div>
+        </div>
+      </div>
+      <div class="heart-between">😂</div>
+      <div class="chii hachiware">
+        <div class="chii-body">
+          <div class="hachiware-mark"></div>
+          <div class="chii-face">
+            <div class="chii-cheeks"><div class="chii-cheek"></div><div class="chii-cheek"></div></div>
+            <div class="chii-eyes"><div class="chii-eye"></div><div class="chii-eye"></div></div>
+            <div class="chii-mouth"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="round-badge" id="roundBadge">Round 1</div>
+    <div class="big-reveal" id="revealText"></div>
+    <div class="win-reaction" id="winReaction"></div>
+
+    <button class="btn" onclick="playAgain()">🔄 Play Again lah!</button>
+  </div>
+
+</div>
+
+<script>
+  // =====================
+  // ROUND MESSAGES
+  // each round: { text, reaction }
+  // =====================
+  const rounds = [
+    {
+      text: "ngocol",
+      reaction: "wkwkwk solved, maen deui! 💀"
+    },
+    {
+      text: "heureuy abi mah",
+      reaction: "ih main deui siah wkwk 😂"
+    },
+    {
+      text: "nanaonan ai maneh",
+      reaction: "masih main kénéh?? okeh wkwk 💀"
+    },
+    {
+      text: "euleuh euleuh 😂",
+      reaction: "emang euweuh gawé nya nan 😭😂"
+    },
+    {
+      text: "aduh ieu teh 💀",
+      reaction: "sabar atuh kitu wae diputer wkwk"
+    },
+    {
+      text: "yampun nan 😹",
+      reaction: "geus ah balik deui 😂😂"
+    }
+  ];
+
+  let currentRound = 0;
+
+  // =====================
+  // FLOATIES
+  // =====================
+  const floatThings = ['🌸','💕','⭐','✨','🍡','🌷','💗','🎀','🍓','💫','🌈','😂'];
+  const floatContainer = document.getElementById('floaties');
+
+  function makeFloaty() {
+    const el = document.createElement('div');
+    el.className = 'floaty';
+    el.textContent = floatThings[Math.floor(Math.random() * floatThings.length)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.fontSize = (Math.random() * 1.2 + 0.8) + 'rem';
+    const dur = Math.random() * 7 + 6;
+    el.style.animationDuration = dur + 's';
+    el.style.animationDelay = Math.random() * 3 + 's';
+    floatContainer.appendChild(el);
+    setTimeout(() => el.remove(), (dur + 3) * 1000);
+  }
+  setInterval(makeFloaty, 500);
+  for (let i = 0; i < 10; i++) makeFloaty();
+
+  // =====================
+  // PUZZLE LOGIC
+  // =====================
+  const tileData = [
+    { emoji:'🌸', label:'1' },
+    { emoji:'💕', label:'2' },
+    { emoji:'⭐', label:'3' },
+    { emoji:'🎀', label:'4' },
+    { emoji:'🍓', label:'5' },
+    { emoji:'🌷', label:'6' },
+    { emoji:'💫', label:'7' },
+    { emoji:'🧁', label:'8' },
+  ];
+
+  let state = [];
+  let moves = 0;
+  const EMPTY = 8;
+
+  function initSolved() {
+    state = [0,1,2,3,4,5,6,7,8];
+  }
+
+  function shufflePuzzle() {
+    initSolved();
+    for (let i = 0; i < 200; i++) {
+      const neighbors = getNeighbors(state.indexOf(EMPTY));
+      const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+      swap(state, state.indexOf(EMPTY), pick);
+    }
+    if (isSolved()) shufflePuzzle();
+    moves = 0;
+    updateMoves();
+    renderPuzzle();
+  }
+
+  function getNeighbors(idx) {
+    const row = Math.floor(idx / 3);
+    const col = idx % 3;
+    const n = [];
+    if (row > 0) n.push(idx - 3);
+    if (row < 2) n.push(idx + 3);
+    if (col > 0) n.push(idx - 1);
+    if (col < 2) n.push(idx + 1);
+    return n;
+  }
+
+  function swap(arr, a, b) {
+    [arr[a], arr[b]] = [arr[b], arr[a]];
+  }
+
+  function isSolved() {
+    for (let i = 0; i < 9; i++) {
+      if (state[i] !== i) return false;
+    }
+    return true;
+  }
+
+  function updateMoves() {
+    document.getElementById('moveCount').textContent = moves;
+  }
+
+  function renderPuzzle() {
+    const grid = document.getElementById('puzzleGrid');
+    grid.innerHTML = '';
+    state.forEach((val, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile' + (val === EMPTY ? ' empty' : '');
+      if (val !== EMPTY) {
+        tile.innerHTML = `
+          <div class="tile-label">
+            <span class="tile-emoji">${tileData[val].emoji}</span>
+            <span class="tile-num">${tileData[val].label}</span>
+          </div>`;
+        tile.onclick = () => tryMove(idx);
+      }
+      grid.appendChild(tile);
+    });
+  }
+
+  function tryMove(idx) {
+    const emptyIdx = state.indexOf(EMPTY);
+    const neighbors = getNeighbors(emptyIdx);
+    if (neighbors.includes(idx)) {
+      swap(state, emptyIdx, idx);
+      moves++;
+      updateMoves();
+      renderPuzzle();
+      if (isSolved()) {
+        setTimeout(showWin, 300);
+      }
+    }
+  }
+
+  function showWin() {
+    // pick message for this round (cycle if beyond defined rounds)
+    const roundData = rounds[currentRound % rounds.length];
+
+    document.getElementById('revealText').textContent  = roundData.text;
+    document.getElementById('winReaction').textContent = roundData.reaction;
+    document.getElementById('roundBadge').textContent  = `Round ${currentRound + 1} 😂`;
+
+    document.getElementById('puzzleScreen').style.display = 'none';
+    const ws = document.getElementById('winScreen');
+    ws.classList.add('show');
+
+    launchConfetti();
+  }
+
+  function playAgain() {
+    currentRound++;
+    document.getElementById('winScreen').classList.remove('show');
+    document.getElementById('puzzleScreen').style.display = 'block';
+    shufflePuzzle();
+  }
+
+  function launchConfetti() {
+    const sp = ['😂','💀','🌸','😹','⭐','😭','wkwk','lol','😂','💀'];
+    for (let i = 0; i < 30; i++) {
+      setTimeout(() => {
+        const s = document.createElement('div');
+        s.className = 'sparkle';
+        s.textContent = sp[Math.floor(Math.random() * sp.length)];
+        s.style.left = (Math.random() * window.innerWidth) + 'px';
+        s.style.top  = (Math.random() * window.innerHeight * 0.5 + 100) + 'px';
+        const angle = Math.random() * Math.PI * 2;
+        const dist  = Math.random() * 160 + 60;
+        s.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        s.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 900);
+      }, i * 60);
+    }
+  }
+
+  // Start!
+  shufflePuzzle();
+</script>
+</body>
+</html>
